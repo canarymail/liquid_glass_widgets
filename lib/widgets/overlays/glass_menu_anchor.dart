@@ -80,10 +80,14 @@ class GlassMenuAnchorState extends State<GlassMenuAnchor> {
         return Opacity(
           // Opacity only to skip painting once fully hidden.
           opacity: visibility > 0.0 ? 1.0 : 0.0,
+          // Hidden under its open menu, not gone: the menu's semantics hang
+          // under its trigger in here (the portal's traversal parent).
+          alwaysIncludeSemantics: true,
           child: GlassMaterializeScope(
             glassProgress: visibility * (outer?.glassProgress ?? 1.0),
             contentOpacity: visibility * (outer?.contentOpacity ?? 1.0),
             contentSigma: outer?.contentSigma ?? 0.0,
+            keepsSemantics: true,
             child: child!,
           ),
         );

@@ -82,6 +82,60 @@ void main() {
     expect(_anchorScope(tester, const Key('other')).contentOpacity, 1.0);
   });
 
+  testWidgets('an anchored glass capsule keeps its semantics under its menu',
+      (tester) async {
+    // The capsule hides while its menu is open; hidden glass used to drop
+    // its semantics, the trigger's with them, and with the trigger the open
+    // menu's (they hang under it): no screen reader or UI automation reached
+    // the items. The key keeps the menu across the capsule's rebuilds, as an
+    // app's chrome does.
+    final handle = tester.ensureSemantics();
+    final menuKey = GlobalKey();
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Align(
+          alignment: Alignment.topRight,
+          child: GlassMenuAnchor(
+            child: GlassButtonGroup(
+              useOwnLayer: true,
+              children: [
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Semantics(
+                    button: true,
+                    label: 'Star',
+                    child: const SizedBox(width: 44, height: 44),
+                  ),
+                  GlassMenu(
+                    key: menuKey,
+                    morphFromAnchor: true,
+                    trigger: const SizedBox(
+                      key: Key('trigger'),
+                      width: 44,
+                      height: 44,
+                      child: Center(child: Text('More')),
+                    ),
+                    items: [
+                      GlassMenuItem(title: 'Archive', onTap: () {}),
+                      GlassMenuItem(title: 'Delete', onTap: () {}),
+                    ],
+                  ),
+                ]),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ));
+
+    await tester.tap(find.byKey(const Key('trigger')));
+    await tester.pumpAndSettle();
+
+    expect(find.bySemanticsLabel('Archive'), findsOneWidget);
+    expect(find.bySemanticsLabel('Delete'), findsOneWidget);
+    expect(find.bySemanticsLabel('Star'), findsOneWidget);
+    handle.dispose();
+  });
+
   testWidgets('without morphFromAnchor the anchor is left alone',
       (tester) async {
     // Arrange
