@@ -35,6 +35,7 @@ class GlassMaterializeScope extends InheritedWidget {
     required this.glassProgress,
     required this.contentOpacity,
     required this.contentSigma,
+    this.keepsSemantics = false,
     required super.child,
     super.key,
   });
@@ -50,6 +51,14 @@ class GlassMaterializeScope extends InheritedWidget {
 
   /// Gaussian sigma applied to glass children, in logical pixels.
   final double contentSigma;
+
+  /// Whether surfaces faded out by this scope keep their semantics: hidden,
+  /// not gone. Set by [GlassMenuAnchor], whose capsule hides under its open
+  /// menu while the menu's semantics hang under the trigger inside it (the
+  /// portal's traversal parent): dropping the capsule's semantics took the
+  /// open menu out of the tree for screen readers and UI automation. Off for
+  /// every other fade, whose surface is on its way out.
+  final bool keepsSemantics;
 
   /// The nearest scope above [context], or null when no transition is
   /// running anywhere above.
@@ -90,6 +99,7 @@ class GlassMaterializeScope extends InheritedWidget {
     }
     return Opacity(
       opacity: scope.contentOpacity.clamp(0.0, 1.0),
+      alwaysIncludeSemantics: scope.keepsSemantics,
       child: ImageFiltered(
         imageFilter: ui.ImageFilter.blur(
           sigmaX: scope.contentSigma,
@@ -115,5 +125,6 @@ class GlassMaterializeScope extends InheritedWidget {
   bool updateShouldNotify(GlassMaterializeScope oldWidget) =>
       glassProgress != oldWidget.glassProgress ||
       contentOpacity != oldWidget.contentOpacity ||
-      contentSigma != oldWidget.contentSigma;
+      contentSigma != oldWidget.contentSigma ||
+      keepsSemantics != oldWidget.keepsSemantics;
 }
