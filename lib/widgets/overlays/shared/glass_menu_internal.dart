@@ -414,6 +414,9 @@ class _GlassMenuState extends State<GlassMenu> with TickerProviderStateMixin {
                         contentOpacity:
                             triggerOpacity * (outer?.contentOpacity ?? 1.0),
                         contentSigma: outer?.contentSigma ?? 0.0,
+                        // Hidden under its open menu, the trigger keeps its
+                        // semantics: the menu's hang under it.
+                        keepsSemantics: true,
                         child: IgnorePointer(
                           ignoring: isMenuBlocking,
                           child: triggerChild,

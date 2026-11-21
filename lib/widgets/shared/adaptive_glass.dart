@@ -227,7 +227,13 @@ class AdaptiveGlass extends StatelessWidget {
     // exact moment the surface finished disappearing.
     // --------------------------------------------------------------------------
     if (baseSettings.visibility <= 0.0) {
-      return Opacity(opacity: 0.0, child: content);
+      return Opacity(
+        opacity: 0.0,
+        // Hidden under an open menu (GlassMenuAnchor): keep its semantics.
+        alwaysIncludeSemantics:
+            GlassMaterializeScope.maybeOf(context)?.keepsSemantics ?? false,
+        child: content,
+      );
     }
 
     // ---- MINIMAL FAST-PATH ---------------------------------------------------
@@ -754,7 +760,13 @@ class _VibrancyFill extends StatelessWidget {
     final content = GlassMaterializeScope.wrapContent(context, child);
 
     if (baseSettings.visibility <= 0.0) {
-      return Opacity(opacity: 0.0, child: content);
+      return Opacity(
+        opacity: 0.0,
+        // Hidden under an open menu (GlassMenuAnchor): keep its semantics.
+        alwaysIncludeSemantics:
+            GlassMaterializeScope.maybeOf(context)?.keepsSemantics ?? false,
+        child: content,
+      );
     }
 
     // Apply whitenStrength veil — same ramp as _FrostedFallback so a single
