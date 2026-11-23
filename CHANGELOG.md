@@ -1,3 +1,9 @@
+# Unreleased
+
+## Bug Fixes
+
+- **Press glow no longer blurs a glow wider than its button (`GlassGlowLayer`):** a clipped glow whose blurred edge lies outside the clip is now drawn as a clipped rect with the same radial gradient, without the `MaskFilter.blur`. Impeller blurred the whole circle before clipping, so `GlassIconButton`'s default glow (radius 20 x the button) needed a ~9,000 px texture per frame and could exhaust an iPhone's memory on a single tap.
+
 # 1.16.0
 
 ## Features

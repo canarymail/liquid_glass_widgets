@@ -414,6 +414,55 @@ void main() {
   // The touch stays inside the layer it lights
   // ──────────────────────────────────────────────────────────────────────────
 
+  group('GlassGlowLayer glow blur', () {
+    Future<RenderObject> pressGlow(WidgetTester tester, double radius) async {
+      final layerKey = GlobalKey<GlassGlowLayerState>();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: SizedBox(
+              width: 64,
+              height: 64,
+              child: GlassGlowLayer(
+                key: layerKey,
+                clipper: const ShapeBorderClipper(shape: CircleBorder()),
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+        ),
+      );
+      layerKey.currentState!.updateTouch(const Offset(32, 32),
+          radius: radius, color: Colors.white, blurRadius: 4);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      return tester.renderObject(find.byType(GlassGlowLayer));
+    }
+
+    testWidgets('a glow wider than its clip is drawn without a blur',
+        (tester) async {
+      // GlassIconButton's default: radius 20 x a 64 pt button, a circle
+      // ~2,500 pt across that Impeller blurred whole before clipping.
+      final layer = await pressGlow(tester, 20);
+      expect(
+          layer,
+          paints
+            ..clipPath()
+            ..rect(hasMaskFilter: false));
+      expect(layer, paintsExactlyCountTimes(#drawCircle, 0));
+    });
+
+    testWidgets('a glow smaller than its clip keeps its blurred edge',
+        (tester) async {
+      final layer = await pressGlow(tester, 0.3);
+      expect(
+          layer,
+          paints
+            ..clipPath()
+            ..circle(hasMaskFilter: true));
+    });
+  });
+
   group('GlassGlowLayer bounds', () {
     testWidgets('clamps the touch to the layer when the pointer leaves it',
         (tester) async {

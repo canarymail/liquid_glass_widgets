@@ -534,6 +534,16 @@ class _RenderGlassGlowLayerWidget extends SingleChildRenderObjectWidget {
   }
 }
 
+/// Whether a circle at [center] fills all of [rect] even after a Gaussian blur
+/// of [sigma] softens its edge (3 sigma reaches 99.9% of it).
+bool _coversPastBlur(Rect rect, Offset center, double radius, double sigma) {
+  final dx =
+      math.max((rect.left - center.dx).abs(), (rect.right - center.dx).abs());
+  final dy =
+      math.max((rect.top - center.dy).abs(), (rect.bottom - center.dy).abs());
+  return radius - 3 * sigma >= math.sqrt(dx * dx + dy * dy);
+}
+
 class _RenderGlassGlowLayer extends RenderProxyBox {
   _RenderGlassGlowLayer({
     required double glowRadius,
@@ -790,19 +800,28 @@ class _RenderGlassGlowLayer extends RenderProxyBox {
 
       // Optional Gaussian blur to soften the glow halo. Only create the
       // MaskFilter when non-zero to avoid a no-op allocation every frame.
-      if (_glowBlurRadius > 0) {
-        paint.maskFilter = MaskFilter.blur(BlurStyle.normal, _glowBlurRadius);
-      }
+      final blur = _glowBlurRadius > 0
+          ? MaskFilter.blur(BlurStyle.normal, _glowBlurRadius)
+          : null;
 
       // Additive specular light, clipped to the glass geometry boundary.
       if (hasClipper) {
+        final clip = _getClipPath(size);
+        final visible = clip.getBounds();
         canvas.save();
         canvas.translate(offset.dx, offset.dy);
-        canvas.clipPath(_getClipPath(size));
-        canvas.drawCircle(_glowOffset, radius, paint);
+        canvas.clipPath(clip);
+        if (_coversPastBlur(visible, _glowOffset, radius, _glowBlurRadius)) {
+          // Same pixels without the blur, which Impeller runs over the whole
+          // circle before clipping: ~300 MB per frame for an icon button.
+          canvas.drawRect(visible, paint);
+        } else {
+          canvas.drawCircle(_glowOffset, radius, paint..maskFilter = blur);
+        }
         canvas.restore();
       } else {
-        canvas.drawCircle(offset + _glowOffset, radius, paint);
+        canvas.drawCircle(
+            offset + _glowOffset, radius, paint..maskFilter = blur);
       }
     }
   }
