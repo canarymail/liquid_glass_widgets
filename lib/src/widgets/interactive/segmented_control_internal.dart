@@ -58,6 +58,7 @@ class SegmentedControlContent extends StatefulWidget {
     this.interactionBehavior = GlassInteractionBehavior.full,
     this.glowColor,
     this.glowRadius = 1.5,
+    this.indicatorShadow,
     super.key,
   });
 
@@ -84,6 +85,11 @@ class SegmentedControlContent extends StatefulWidget {
   final GlassInteractionBehavior interactionBehavior;
   final Color? glowColor;
   final double glowRadius;
+
+  /// Shadow under the resting indicator pill (pass 1), e.g. the lift of a
+  /// white pill on a light track. Fades out with the pill as the glass takes
+  /// over. Null draws none.
+  final List<BoxShadow>? indicatorShadow;
 
   @override
   State<SegmentedControlContent> createState() =>
@@ -360,6 +366,7 @@ class SegmentedControlContentState extends State<SegmentedControlContent> {
                       borderRadius: indicatorRadius,
                       paintBackground: true,
                       paintGlass: !isPremiumQuality,
+                      shadows: widget.indicatorShadow,
                       settings: widget.indicatorSettings,
                       pinchStrength: widget.indicatorPinchStrength,
                       expansion: widget.indicatorExpansion,

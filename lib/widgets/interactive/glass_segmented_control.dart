@@ -562,7 +562,8 @@ class GlassSegmentedControl extends StatefulWidget {
   /// Optional divider settings between segments. Scrollable mode only.
   final DividerSettings? dividerSettings;
 
-  /// Optional box shadows on the pill indicator. Scrollable mode only.
+  /// Optional box shadows on the pill indicator. In fixed mode they sit
+  /// under the resting pill and fade out with it as the glass takes over.
   final List<BoxShadow>? indicatorShadow;
 
   @override
@@ -698,6 +699,7 @@ class _GlassSegmentedControlState extends State<GlassSegmentedControl> {
             interactionBehavior: widget.interactionBehavior,
             glowColor: widget.glowColor,
             glowRadius: widget.glowRadius,
+            indicatorShadow: widget.indicatorShadow,
           ),
         ),
       ),
