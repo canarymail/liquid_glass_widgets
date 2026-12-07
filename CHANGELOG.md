@@ -2,7 +2,6 @@
 
 ## Bug Fixes
 
-- **Indicators no longer fade from view as they start and stop moving (`AnimatedGlassIndicator`):** the resting pill was gone by a spring thickness of 0.15, but the glass only reached full visibility at 1.0, so just after a tap, and again as the indicator settled, it all but vanished before the pill snapped back. The two now hand over within the first 0.15 of the spring, each fading by what the other gains. The lens still grows and bends with the spring. This applies to `GlassSegmentedControl` and to the tab bars.
 - **`GlassSegmentedControl.indicatorShadow` now applies in fixed mode:** it was documented as scrollable-only and dropped by the fixed (equal-width) control. It is now passed to the resting indicator pill, under the labels, and fades out with the pill as the glass takes over.
 - **Press glow no longer blurs a glow wider than its button (`GlassGlowLayer`):** a clipped glow whose blurred edge lies outside the clip is now drawn as a clipped rect with the same radial gradient, without the `MaskFilter.blur`. Impeller blurred the whole circle before clipping, so `GlassIconButton`'s default glow (radius 20 x the button) needed a ~9,000 px texture per frame and could exhaust an iPhone's memory on a single tap.
 

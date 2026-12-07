@@ -330,11 +330,6 @@ class AnimatedGlassIndicator extends StatelessWidget {
     vertical: 20.0,
   );
 
-  /// The share of the spring's thickness over which the resting pill and the
-  /// glass hand over: the pill is gone, and the glass fully there, by this
-  /// point, so the glass alone carries the indicator while it moves.
-  static const double _handoverThickness = 0.15;
-
   @override
   Widget build(BuildContext context) {
     final isVertical = direction == Axis.vertical;
@@ -374,14 +369,8 @@ class AnimatedGlassIndicator extends StatelessWidget {
     final shape = LiquidRoundedRectangle(borderRadius: borderRadius);
 
     // 1. Background Indicator (Resting state)
-    // It and the glass hand over within [_handoverThickness], each fading by
-    // what the other gains, so the indicator never thins out between them.
-    // The glass used to reach full visibility only at thickness 1.0 while the
-    // pill was gone at 0.15: the indicator all but vanished just after a tap,
-    // and again as it settled, until the pill snapped back.
-    final glassVisibility =
-        (thickness / _handoverThickness).clamp(0.0, 1.0).toDouble();
-    final backgroundOpacity = 1.0 - glassVisibility;
+    // Fade out as the drag spring thickness increases toward 0.15.
+    final backgroundOpacity = (1.0 - (thickness / 0.15)).clamp(0.0, 1.0);
     final backgroundIndicator = IgnorePointer(
       child: Opacity(
         opacity: backgroundOpacity,
@@ -398,9 +387,7 @@ class AnimatedGlassIndicator extends StatelessWidget {
 
     // 2. Glass Indicator (Active/Dragging state)
     // We fade the glass in/out by setting `visibility` on the settings rather
-    // than wrapping the widget in `Opacity`: [glassVisibility], the other half
-    // of the pill's fade. The lens still grows and bends with the spring (the
-    // expansion rect and `interactionIntensity` follow [thickness]).
+    // than wrapping the widget in `Opacity`.
     final fade = thickness.clamp(0.0, 1.0);
     final base =
         settings != null ? _mergeWithBase(settings!) : baseIndicatorSettings;
@@ -414,11 +401,12 @@ class AnimatedGlassIndicator extends StatelessWidget {
     //
     // The quadratic ease-out formula 1−(1−f)² compresses the near-1.0
     // oscillation range from ±0.10 → ±0.01 (≈10× reduction) while still
-    // mapping 0→0 and 1→1 cleanly. `visibility` is [glassVisibility], which
-    // is already 1.0 there — only the UV distortion is stabilised.
+    // mapping 0→0 and 1→1 cleanly. `visibility` is left on the raw `fade`
+    // so glass opacity still tracks the spring naturally — only the UV
+    // distortion is stabilised.
     final stablePinchFade = 1.0 - (1.0 - fade) * (1.0 - fade);
     final effectiveSettings = base
-        .copyWith(visibility: glassVisibility)
+        .copyWith(visibility: fade)
         .copyWithPinch(stablePinchFade * pinchStrength);
 
     final glassWidget = GlassEffect(
@@ -470,9 +458,8 @@ class AnimatedGlassIndicator extends StatelessWidget {
     // AdaptiveGlass do), so without this the jelly renders shadowless no
     // matter what the caller sets. Gated on an EXPLICIT shadow/shadowElevation
     // in the caller's indicator settings — the constructor default (1.0) must
-    // not grow a shadow under every existing indicator. Alpha tracks the
-    // glass ([glassVisibility]) so the shadow materialises with the glass and
-    // vanishes at rest.
+    // not grow a shadow under every existing indicator. Alpha tracks [fade] so
+    // the shadow materialises with the glass and vanishes at rest.
     // Shadows only apply in light mode — same rule as every other
     // effectiveShadow consumer (AdaptiveGlass, AdaptiveLiquidGlassLayer,
     // the tab-bar shadow overlay).
@@ -490,7 +477,7 @@ class AnimatedGlassIndicator extends StatelessWidget {
             painter: _OuterShadowPainter(
               borderRadius: borderRadius,
               shadows: explicitJellyShadows,
-              opacity: glassVisibility,
+              opacity: fade,
             ),
             child: glassWidget,
           );
@@ -513,7 +500,7 @@ class AnimatedGlassIndicator extends StatelessWidget {
       children: [
         if (paintBackground && isStdPath && backgroundOpacity > 0)
           backgroundIndicator,
-        if (paintGlass && glassVisibility > 0.05) interactiveIndicator,
+        if (paintGlass && fade > 0.05) interactiveIndicator,
       ],
     );
 
