@@ -1,5 +1,9 @@
 # Unreleased
 
+## Features
+
+- **`VerticalBarRegions` is public:** an app that lays out iPhone Duo's strip itself, rather than in a `GlassNavigationShell`, can follow the status cluster and camera regions UIKit reserves (`VerticalBarRegions.instance.observe()`, then pass `value` as `displayFeatures` to `GlassVerticalBar.resolve`). Without them the strip falls back to the 27.1 simulator's measured heights, so a status cluster that grows (live activities, privacy indicators) runs over its first controls.
+
 ## Bug Fixes
 
 - **`GlassSegmentedControl.indicatorShadow` now applies in fixed mode:** it was documented as scrollable-only and dropped by the fixed (equal-width) control. It is now passed to the resting indicator pill, under the labels, and fades out with the pill as the glass takes over.
