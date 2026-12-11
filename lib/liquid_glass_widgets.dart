@@ -155,3 +155,6 @@ export 'widgets/surfaces/shared/tab_bar_searchable_controller.dart';
 export 'widgets/surfaces/glass_tab_bar.dart';
 export 'widgets/surfaces/glass_toolbar.dart';
 export 'widgets/surfaces/glass_vertical_bar.dart';
+// The status cluster and camera UIKit reserves on iPhone Duo, for an app that
+// places its own chrome beside the strip rather than in a GlassNavigationShell.
+export 'src/widgets/surfaces/vertical_bar_regions.dart' show VerticalBarRegions;
