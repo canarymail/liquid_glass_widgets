@@ -68,6 +68,7 @@ private final class OcclusionObserver: UIView {
   private let onEdgeChange: (String?) -> Void
   private(set) var regions: [[Double]] = []
   private(set) var edge: String?
+  private var poll: Timer?
 
   init(
     onChange: @escaping ([[Double]]) -> Void,
@@ -77,12 +78,18 @@ private final class OcclusionObserver: UIView {
     self.onEdgeChange = onEdgeChange
     super.init(frame: .zero)
     // UIKit says nothing when the regions change; they are re-read on layout,
-    // when the view joins a window, and whenever the app comes to the front,
-    // since a Dynamic Island that appeared while the app was away moves no
-    // layout of its own.
+    // when the safe area changes, when the view joins a window, and whenever
+    // the app comes to the front, since a Dynamic Island that appeared while
+    // the app was away moves no layout of its own. A status that grows while
+    // the app is open (a call, a timer, the microphone or camera in use, a
+    // live activity) moves none of these either, so they are also re-read
+    // once a second while the app is active and the view is on screen.
     NotificationCenter.default.addObserver(
-      self, selector: #selector(refresh),
+      self, selector: #selector(becameActive),
       name: UIApplication.didBecomeActiveNotification, object: nil)
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(stopPolling),
+      name: UIApplication.willResignActiveNotification, object: nil)
     isHidden = true
     isUserInteractionEnabled = false
     autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -110,14 +117,57 @@ private final class OcclusionObserver: UIView {
     #endif
   }
 
+  deinit {
+    poll?.invalidate()
+  }
+
   override func didMoveToWindow() {
     super.didMoveToWindow()
     refresh()
+    if window == nil {
+      stopPolling()
+    } else {
+      startPolling()
+    }
   }
 
   override func layoutSubviews() {
     super.layoutSubviews()
     refresh()
+  }
+
+  override func safeAreaInsetsDidChange() {
+    super.safeAreaInsetsDidChange()
+    refresh()
+  }
+
+  @objc private func becameActive() {
+    refresh()
+    startPolling()
+  }
+
+  /// Re-reads the regions once a second, on the iOS versions that have them,
+  /// while the app is active and the view is on screen. A read is cheap, and
+  /// Flutter hears only of a change.
+  private func startPolling() {
+    #if canImport(UIKit, _version: 9127.0.85)
+    if #available(iOS 27.1, *) {
+      guard poll == nil, window != nil,
+        UIApplication.shared.applicationState == .active
+      else { return }
+      let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+        self?.refresh()
+      }
+      timer.tolerance = 0.5
+      RunLoop.main.add(timer, forMode: .common)
+      poll = timer
+    }
+    #endif
+  }
+
+  @objc private func stopPolling() {
+    poll?.invalidate()
+    poll = nil
   }
 
   @objc private func refresh() {
